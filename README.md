@@ -75,7 +75,7 @@ python test_3.py
 # 4. Run benchmarks & generate comparative charts (saves results.png)
 python vis.py
 ```
-##📝 Author & Academic Use
+## 📝 Author & Academic Use
 Student: Maria Alexandra Ntontou (ΜΑΡΙΑ ΑΛΕΞΑΝΔΡΑ ΝΤΟΝΤΟΥ)
 
 Student ID: 263
