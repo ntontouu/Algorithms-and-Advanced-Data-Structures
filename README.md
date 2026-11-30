@@ -3,8 +3,11 @@
 [![Topic](https://img.shields.io/badge/Topic-Probabilistic%20Data%20Structures-success.svg)]()
 [![Language](https://img.shields.io/badge/Language-Python-blueviolet.svg)](https://www.python.org/)
 
-# Bloom Filters and Bloom Filters with Counters
-A  Python implementation of a standard Bloom Filter and a Counting Bloom Filter. Developed as Assignment 13 for the Algorithms and Data Structures course to demonstrate space/time trade-offs in hash coding.
+# Bloom Filters and Counting Bloom Filters
+
+A Python implementation of a standard **Bloom Filter** and a **Counting Bloom Filter (CBF)**. Developed as Assignment 13 for the *Algorithms and Advanced Data Structures* course (MSc in Computer Science & Networks) to demonstrate space/time trade-offs in probabilistic hash-based data structures.
+
+> 🇬🇷 Greek version available in [README-el.md](README-el.md).
 
 ## 📚 Table of Contents
 - [Overview](#-overview)
@@ -12,60 +15,153 @@ A  Python implementation of a standard Bloom Filter and a Counting Bloom Filter.
 - [Project Structure & Code Architecture](#-project-structure--code-architecture)
 - [Experimental Results & Analysis](#-experimental-results--analysis)
 - [Getting Started & Execution](#-getting-started--execution)
-- [Author & Credits](#-author--credits)
+- [Author & Academic Use](#-author--academic-use)
 
 ## 🔍 Overview
-This project implements probabilistic data structures designed to test whether an element is a member of a set. It guarantees no false negatives while allowing a highly controllable, extremely small rate of false positives. The project extends the classic architecture by implementing a Counting Bloom Filter, which replaces static bits with counters to support item deletion without corrupting the overall dataset.
+This project implements probabilistic data structures designed to test set membership with minimal memory usage. A Bloom Filter guarantees **zero false negatives** while allowing a small, controllable rate of **false positives**. The project extends the classic structure with a **Counting Bloom Filter (CBF)**, which replaces single bits with small counters to support safe element deletion without corrupting overlapping entries.
 
 ## 📐 Theoretical Background
-
-**Double Hashing & MD5 (Hash Functions)**
-Instead of generating $k$ independent hash functions computationally, the system utilizes Double Hashing. It computes a single 32-character MD5 hash, splits it into two 16-character integers ($h_1$ and $h_2$), and mathematically generates $k$ hash values using the formula:  
-$h_i(x) = (h_1(x) + i \cdot h_2(x)) \pmod m$
-
-**Standard Bloom Filter**
-Utilizes a highly memory-efficient array of bits (initialized to 0). During insertion, $k$ array positions are flipped to 1. Queries check if all $k$ positions are 1.
-
-**Counting Bloom Filter**
-Replaces the binary array with an array of small integers. Insertions increment the corresponding $k$ indices by 1, while deletions safely decrement them, allowing dynamic set modifications.
+* **MurmurHash3 (`mmh3`) & Optimal $k$:** Instead of slow cryptographic hashes, the implementation uses `mmh3.hash(item, seed, signed=False) % m` with $k$ distinct seeds ($0, \dots, k-1$) for fast, uniform index generation. The optimal number of hash functions is computed via:
+  $$k = \max\left(1, \text{round}\left(\frac{m}{n}\ln 2\right)\right)$$
+* **Standard Bloom Filter (`BloomFilter`):** Uses a compact `bitarray` of size $m$ (1 bit per slot, initialized to `0`). Insertions set $k$ positions to `1`; queries check all $k$ positions with early exit (short-circuiting) on the first `0`.
+* **Counting Bloom Filter (`CBF`):** Uses a `bytearray` of size $m$ with a configurable saturation cap `max_count = 15` (simulating 4-bit counters to prevent overflow). Insertions increment the $k$ counters by `1`, queries verify all counters are $> 0$, and deletions check membership before safely decrementing by `1`.
 
 ## 🛠️ Project Structure & Code Architecture
 
 | File | Description |
 | :--- | :--- |
-| `ntontouu.py` | Python script containing the `BloomFilter` and `CountingBloomFilter` classes, double hashing logic, and all experimental pipelines. |
-| `ΑΚΠΔΔ1_ΝΤΟΝΤΟΥ.pdf` | Detailed report documenting theoretical design, structural choices, and experimental analysis. |
-| `README.md` | This file, containing execution instructions and project overview. |
-| `README-el.md` | Same as this file but the execution instructions are in Greek :greece:. |
-| `Figure_1.png` | Graphs of a run. |
+| `ntontouu1.py` | Core implementation of `BloomFilter`, `CBF`, and `optimal_k(m, n)` using `mmh3` and `bitarray`. |
+| `test_1.py` | Correctness verification for insertion, querying, and safe deletion (`"apple"`, `"banana"`, `"cherry"`). |
+| `test_2.py` | False Positive Rate evaluation for $n = 10{,}000$ insertions and $1{,}000$ queries across $m \in \{50\text{k}, 100\text{k}, 200\text{k}\}$ vs. theoretical prediction. |
+| `test_3.py` | Execution time and memory consumption benchmark comparing `BloomFilter`, `CBF`, and Python's native `set`. |
+| `vis.py` | Dynamically imports and runs `test_2.py` and `test_3.py`, generating the comparative visualization (`results.png`). |
+| `results.png` | Comparative performance plots generated by `vis.py`. |
+| `ΑΚΠΔΔ1_ΝΤΟΝΤΟΥ.pdf` | Technical report documenting theoretical background, code architecture, and experimental results. |
+| `README.md` / `README-el.md` | Project documentation and execution instructions in English and Greek. |
 
-## 📊 Experimental Results & Observations
-The structures were rigorously tested against multiple scenarios:
-
-- **Correctness Scenarios:** Successfully validates the insertion of "apple", "banana", and "cherry". The Counting filter correctly drops "apple" upon deletion (returns False) while retaining "banana" (returns True).
-- **False Positive Analysis (10,000 insertions, 1,000 queries):**
-  - **m = 50,000 (k = 3):** Achieves ~9.2% FP rate.
-  - **m = 100,000 (k = 6):** Achieves ~1.2% FP rate.
-  - **m = 200,000 (k = 13):** Achieves ~0.0% FP rate.
-- **Python `set` Comparison:** While native Python `set` objects perform insertions and lookups marginally faster due to underlying C optimizations, the Bloom Filter achieves massive memory efficiency (~12.5 KB compared to >500 KB for 10,000 strings).
+## 📊 Experimental Results & Analysis
+* **Correctness (`test_1.py`):** Verified on `"apple"`, `"banana"`, and `"cherry"` ($m = 1{,}000, k = 3$). In `CBF`, deleting `"apple"` causes `query("apple")` to return `False` while `"banana"` and `"cherry"` remain `True`.
+* **False Positive Analysis (`test_2.py`, $n = 10{,}000$ insertions, $1{,}000$ queries):**
+  * $m = 50{,}000, k = 3$: **9.20%** experimental (92/1,000) vs. **9.18%** theoretical.
+  * $m = 100{,}000, k = 7$: **1.00%** experimental (10/1,000) vs. **0.82%** theoretical.
+  * $m = 200{,}000, k = 14$: **0.00%** experimental (0/1,000) vs. **0.01%** theoretical.
+* **Performance & Memory vs. Python `set` (`test_3.py`, $n = 10{,}000, m = 100{,}000, k = 7$):**
+  * **BloomFilter:** `12,580 B` (**80.6× smaller** than `set`), `0.0174s` insert / `0.0223s` query.
+  * **CBF:** `100,057 B` (**10.1× smaller** than `set`), `0.0222s` insert / `0.0224s` query.
+  * **Python `set`:** `1,014,504 B` (baseline), `0.0007s` insert / `0.0001s` query (C-level optimization).
 
 ## 🚀 Getting Started & Execution
 
-**Prerequisites:** 
-Ensure Python 3.6+ is installed on your environment. To generate the performance visualizations, you must install the required external libraries:
+### Prerequisites
+Requires **Python 3.10+** (tested on Python 3.12). Install the required external packages:
+
 ```bash
-pip install matplotlib numpy
-```
-The rest of the code relies entirely on standard Python libraries (hashlib, random, time, sys).
+pip install mmh3 bitarray matplotlib
+(or pip install -r requirements.txt)
 
-**Execution:**
+Execution
+Run each experiment individually or generate the combined report and plots via vis.py:
+
+Bash
+# 1. Correctness & deletion test
+python test_1.py
+
+# 2. False positive rate evaluation
+python test_2.py
+
+# 3. Time & memory benchmark vs. Python set
+python test_3.py
+
+# 4. Run benchmarks & generate comparative charts (saves results.png)
+python vis.py
+```
+##📝 Author & Academic Use
+Student: Maria Alexandra Ntontou (ΜΑΡΙΑ ΑΛΕΞΑΝΔΡΑ ΝΤΟΝΤΟΥ)
+
+Student ID: 263
+
+Institution: University of Ioannina — Department of Informatics and Telecommunications
+
+This repository is maintained for academic reference and educational purposes.
+
+
+---
+
+### `README` (Ελληνικά)
+
+# Φίλτρα Bloom και Φίλτρα Bloom με Μετρητές (Counting Bloom Filters)
+
+Υλοποίηση σε Python ενός κλασικού **Φίλτρου Bloom (Bloom Filter)** και ενός **Φίλτρου Bloom με Μετρητές (Counting Bloom Filter — CBF)**, στο πλαίσιο της 13ης Εργασίας του μαθήματος *Αλγόριθμοι και Προχωρημένες Δομές Δεδομένων* (ΠΜΣ Πληροφορικής & Δικτύων).
+
+> 🇬🇧 English version available in [README.md](README.md).
+
+## 📚 Περιεχόμενα
+- [Επισκόπηση](#-επισκόπηση)
+- [Θεωρητικό Υπόβαθρο](#-θεωρητικό-υπόβαθρο)
+- [Δομή Έργου & Αρχιτεκτονική](#-δομή-έργου--αρχιτεκτονική)
+- [Πειραματικά Αποτελέσματα](#-πειραματικά-αποτελέσματα)
+- [Εγκατάσταση & Οδηγίες Εκτέλεσης](#-εγκατάσταση--οδηγίες-εκτέλεσης)
+- [Συγγραφέας](#-συγγραφέας)
+
+## 🔍 Επισκόπηση
+Το έργο υλοποιεί πιθανοτικές δομές δεδομένων για έλεγχο συμμετοχής σε σύνολο (set membership) με ελάχιστη κατανάλωση μνήμης. Το Φίλτρο Bloom εγγυάται **μηδενικά λανθασμένα αρνητικά (false negatives)** έναντι ενός μικρού, ελεγχόμενου ποσοστού **λανθασμένων θετικών (false positives)**. Η επέκταση με μετρητές (**CBF**) αντικαθιστά τα bits με ακέραιους μετρητές, επιτρέποντας ασφαλή διαγραφή στοιχείων χωρίς αλλοίωση επικαλυπτόμενων εγγραφών.
+
+## 📐 Θεωρητικό Υπόβαθρο
+* **MurmurHash3 (`mmh3`) & Βέλτιστο $k$:** Χρησιμοποιείται η συνάρτηση `mmh3.hash(item, seed, signed=False) % m` με $k$ διαφορετικά seeds ($0, \dots, k-1$) για ταχύτητα και ομοιόμορφη κατανομή. Το βέλτιστο πλήθος συναρτήσεων κατακερματισμού υπολογίζεται από τον τύπο:
+  $$k = \max\left(1, \text{round}\left(\frac{m}{n}\ln 2\right)\right)$$
+* **Κλασικό Φίλτρο Bloom (`BloomFilter`):** Βασίζεται σε συμπαγή πίνακα `bitarray` μεγέθους $m$ (1 bit ανά θέση). Η εισαγωγή θέτει $k$ θέσεις σε `1` και η αναζήτηση ελέγχει αν όλες είναι `1` με άμεση διακοπή (short-circuiting).
+* **Φίλτρο Bloom με Μετρητές (`CBF`):** Βασίζεται σε `bytearray` μεγέθους $m$ με όριο κορεσμού `max_count = 15` (προσομοίωση μετρητών 4-bit για αποφυγή υπερχείλισης). Υποστηρίζει `insert`, `query` και ασφαλή `delete`.
+
+## 🛠️ Δομή Έργου & Αρχιτεκτονική
+
+| Αρχείο | Περιγραφή |
+| :--- | :--- |
+| `ntontouu1.py` | Υλοποίηση των κλάσεων `BloomFilter`, `CBF` και της συνάρτησης `optimal_k(m, n)` με `mmh3` και `bitarray`. |
+| `test_1.py` | Έλεγχος ορθότητας εισαγωγής, αναζήτησης και διαγραφής με τις λέξεις `"apple"`, `"banana"`, `"cherry"`. |
+| `test_2.py` | Αξιολόγηση ποσοστού False Positives ($n = 10.000$ εισαγωγές, $1.000$ έλεγχοι) για $m \in \{50\text{k}, 100\text{k}, 200\text{k}\}$ έναντι της θεωρητικής πρόβλεψης. |
+| `test_3.py` | Σύγκριση χρόνου εκτέλεσης και κατανάλωσης μνήμης των `BloomFilter`, `CBF` και του εγγενούς `set` της Python. |
+| `vis.py` | Καλεί δυναμικά τα `test_2.py` και `test_3.py`, σχεδιάζει τα συγκριτικά γραφήματα με `matplotlib` και αποθηκεύει το `results.png`. |
+| `results.png` | Συγκριτικά γραφήματα απόδοσης από το `vis.py`. |
+| `ΑΚΠΔΔ1_ΝΤΟΝΤΟΥ.pdf` | Τεχνική αναφορά με θεωρητικό πλαίσιο, ανάλυση κώδικα και πειραματικά αποτελέσματα. |
+| `README.md` / `README-el.md` | Τεκμηρίωση και οδηγίες εκτέλεσης στα Αγγλικά και τα Ελληνικά. |
+
+## 📊 Πειραματικά Αποτελέσματα
+* **Έλεγχος Ορθότητας (`test_1.py`):** Επιβεβαίωση εισαγωγής των `"apple"`, `"banana"`, `"cherry"` ($m = 1.000, k = 3$). Στο `CBF`, μετά από `delete("apple")` το `"apple"` επιστρέφει `False`, ενώ τα `"banana"` και `"cherry"` παραμένουν `True`.
+* **Αξιολόγηση False Positives (`test_2.py`, $n = 10.000$ εισαγωγές, $1.000$ έλεγχοι):**
+  * $m = 50.000, k = 3$: **9.20%** πειραματικό (92/1.000) έναντι **9.18%** θεωρητικού.
+  * $m = 100.000, k = 7$: **1.00%** πειραματικό (10/1.000) έναντι **0.82%** θεωρητικού.
+  * $m = 200.000, k = 14$: **0.00%** πειραματικό (0/1.000) έναντι **0.01%** θεωρητικού.
+* **Σύγκριση με Python `set` (`test_3.py`, $n = 10.000, m = 100.000, k = 7$):**
+  * **BloomFilter:** `12.580 B` (**80.6× μικρότερο** από το `set`), `0.0174s` εισαγωγή / `0.0223s` αναζήτηση.
+  * **CBF:** `100.057 B` (**10.1× μικρότερο** από το `set`), `0.0222s` εισαγωγή / `0.0224s` αναζήτηση.
+  * **Python `set`:** `1.014.504 B` (βάση σύγκρισης), `0.0007s` εισαγωγή / `0.0001s` αναζήτηση.
+
+## 🚀 Εγκατάσταση & Οδηγίες Εκτέλεσης
+
+### Απαιτήσεις
+Απαιτείται **Python 3.10+** (δοκιμασμένο σε Python 3.12). Εγκατάσταση των απαραίτητων βιβλιοθηκών:
+
 ```bash
-python ntontouu.py 
+pip install mmh3 bitarray matplotlib
+(ή pip install -r requirements.txt)
+
+Εκτέλεση
+Εκτέλεση των πειραμάτων από το τερματικό:
+
+Bash
+# 1. Έλεγχος ορθότητας και διαγραφής
+python test_1.py
+
+# 2. Αξιολόγηση False Positives
+python test_2.py
+
+# 3. Σύγκριση χρόνου και μνήμης με Python set
+python test_3.py
+
+# 4. Συγκεντρωτική εκτέλεση και οπτικοποίηση (παράγει results.png)
+python vis.py
 ```
-## 📝 Author & Academic Use
+##📝 Συγγραφέας
+Φοιτήτρια: Μαρία Αλεξάνδρα Ντόντου (Α.Μ.: 263)
 
-**Student:** Maria Alexandra Ntontou (ΜΑΡΙΑ ΑΛΕΞΑΝΔΡΑ ΝΤΟΝΤΟΥ)  
-**Student ID:** 263 
-**Institution:** University of Ioannina — Department of Informatics and Telecommunications  
-
-*This repository is maintained for academic reference and educational purposes.*
+Ίδρυμα: Πανεπιστήμιο Ιωαννίνων — Τμήμα Πληροφορικής και Τηλεπικοινωνιών
