@@ -5,7 +5,7 @@
 
 # Bloom Filters and Counting Bloom Filters
 
-A Python implementation of a standard **Bloom Filter** and a **Counting Bloom Filter (CBF)**. Developed as Assignment 13 for the *Algorithms and Advanced Data Structures* course (MSc in Computer Science & Networks) to demonstrate space/time trade-offs in probabilistic hash-based data structures.
+A Python implementation of a standard **Bloom Filter** and a **Counting Bloom Filter (CBF)**. Developed as Assignment 1 for the *Algorithms and Advanced Data Structures* course (MSc in Computer Science & Networks) to demonstrate space/time trade-offs in probabilistic hash-based data structures.
 
 > 🇬🇷 Greek version available in [README-el.md](README-el.md).
 
