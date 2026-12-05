@@ -52,6 +52,7 @@ This project implements probabilistic data structures designed to test set membe
   - **CBF:** `100,057 B` (**10.1× smaller** than `set`), `0.0222s` insert / `0.0224s` query.
   - **Python `set`:** `1,014,504 B` (baseline), `0.0007s` insert / `0.0001s` query (C-level optimization).
 - **$k$-Sensitivity Sweep (`test_4.py`):** Evaluates the impact of sub-optimal and supra-optimal hash counts by sweeping $k \in [\max(k_{\text{opt}} - 10, 1),\, k_{\text{opt}} + 4]$ for $m \in \lbrace 50\text{k}, 100\text{k}\rbrace$, load ratios $n/m \in \lbrace 0.10, 0.25, 0.50\rbrace$ (10%, 25%, 50%), and query set sizes $n_{\text{test}}/n \in \lbrace 0.10, 0.25, 0.50\rbrace$. Generates experimental vs. theoretical FPR curves marked at $k_{\text{opt}}$ and saves all measurements to `results1.json`.
+- - **$k$-Sensitivity Sweep (`test_4.py`):** Evaluates sub-optimal and supra-optimal hash counts by sweeping $k \in [\max(k_{\text{opt}} - 10, 1),\, k_{\text{opt}} + 4]$ for $m \in \lbrace 50\text{k}, 100\text{k}\rbrace$, load ratios $n/m \in \lbrace 0.10, 0.25, 0.50\rbrace$, and query set sizes $n_{\text{test}}/n \in \lbrace 0.10, 0.25, 0.50\rbrace$ (exported to `results1.json`). Results confirm that both too few and too many hash functions degrade FPR (e.g., for $m=100\text{k}, n=25\text{k}$, FPR reaches its minimum at $k_{\text{opt}}=3$ with **14.55%** exp. vs. **14.69%** theory, rising to **25.18%** at $k=7$; for $m=100\text{k}, n=50\text{k}$, FPR climbs from **~39.3%** at $k_{\text{opt}}=1$ to **~65.0%** at $k=5$).
 
 ## 🚀 Getting Started & Execution
 
