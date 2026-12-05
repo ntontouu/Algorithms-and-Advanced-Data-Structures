@@ -51,7 +51,7 @@ This project implements probabilistic data structures designed to test set membe
   - **BloomFilter:** `12,580 B` (**80.6× smaller** than `set`), `0.0174s` insert / `0.0223s` query.
   - **CBF:** `100,057 B` (**10.1× smaller** than `set`), `0.0222s` insert / `0.0224s` query.
   - **Python `set`:** `1,014,504 B` (baseline), `0.0007s` insert / `0.0001s` query (C-level optimization).
-- **$k$-Sensitivity Sweep (`test_4.py`):** Evaluates the impact of sub-optimal and supra-optimal hash counts by sweeping $k \in [\max(k_{\text{opt}} - 10, 1),\; k_{\text{opt}} + 4]$ for $m \in \{50\text{k}, 100\text{k}\}$, load ratios $n/m \in \{10\%, 25\%, 50\%\}$, and query set sizes $n_{\text{test}}/n \in \{10\%, 25\%, 50\%\}$. Generates experimental vs. theoretical FPR curves marked at $k_{\text{opt}}$ and saves all measurements to `results1.json`.
+- **$k$-Sensitivity Sweep (`test_4.py`):** Evaluates the impact of sub-optimal and supra-optimal hash counts by sweeping $k \in [\max(k_{\text{opt}} - 10, 1),\, k_{\text{opt}} + 4]$ for $m \in \lbrace 50\text{k}, 100\text{k}\rbrace$, load ratios $n/m \in \lbrace 0.10, 0.25, 0.50\rbrace$ (10%, 25%, 50%), and query set sizes $n_{\text{test}}/n \in \lbrace 0.10, 0.25, 0.50\rbrace$. Generates experimental vs. theoretical FPR curves marked at $k_{\text{opt}}$ and saves all measurements to `results1.json`.
 
 ## 🚀 Getting Started & Execution
 
